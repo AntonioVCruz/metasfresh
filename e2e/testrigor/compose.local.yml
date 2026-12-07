@@ -1,0 +1,51 @@
+# Overlay on docker-builds/e2e-tests/compose.yml. Compose >= 2.24.4.
+# Only the frontend is reachable from the host, on loopback.
+services:
+  db:
+    # The base preloaded image sets an entrypoint and has no inherited CMD;
+    # the upstream migration wrapper normally supplies this command.
+    command: [postgres]
+    ports: !reset []
+    volumes:
+      - testrigor-db:/var/lib/postgresql/initdata
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  rabbitmq:
+    ports: !reset []
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  search:
+    ports: !reset []
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  app:
+    ports: !reset []
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  webapi:
+    ports: !reset []
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  wiremock:
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  webui:
+    ports: !override
+      - "127.0.0.1:18300:80"
+    volumes:
+      - ${TESTRIGOR_E2E_DIR:?}/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+  migration:
+    image: metasfresh/metas-db-migration-tool:${mfversion:?}
+    profiles: [bootstrap]
+    depends_on:
+      db:
+        condition: service_healthy
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer
+
+volumes:
+  testrigor-db:
+    labels:
+      org.metasfresh.testrigor-e2e.owner: installer

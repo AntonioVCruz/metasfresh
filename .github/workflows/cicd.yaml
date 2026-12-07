@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - '**'
+      - '!testrigor-ci/partial-shipment' # Isolated fork trial only; omitted from upstream proposal
     paths-ignore:
       - '**/README.md'
       - '.mergify.yml'

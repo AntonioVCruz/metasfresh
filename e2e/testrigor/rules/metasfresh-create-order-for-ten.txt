@@ -1,0 +1,32 @@
+type alt+2
+enter "New Sales Order" into "Type phrase here"
+click "New Sales Order"
+check that page contains "Business Partner" and stop test if fails
+// Anchor the editable subfield within the three-part partner widget.
+click input "Business Partner" to the left of "Partner Location"
+type stored value "customerCode"
+save string with parameters "${customerCode}_E2E customer ${fixtureKey}" as "customerOption"
+check that page contains stored value "customerOption" and stop test if fails
+click stored value "customerOption"
+check that "Partner Location" has value string with parameters "E2E customer ${fixtureKey}" and stop test if fails
+click "Warehouse dropdown" using ai
+click stored value "warehouseOption"
+click button "Batch entry"
+click input "Product" to the left of "Packing Instruction"
+type stored value "productCode"
+save string with parameters "E2E item ${fixtureKey}_${productCode}" as "productOption"
+check that page contains stored value "productOption" and stop test if fails
+click stored value "productOption"
+enter "10" into "Quantity"
+type enter
+click button "Close batch entry"
+check that first table at column "Product" the value count is equal to "1"
+check that first table at first row and column "Product" contains string with parameters "${productCode}_E2E item ${fixtureKey}" and stop test if fails
+scroll right on first table until page contains "UOM"
+check that first table at first row and column "Quantity" is equal as a number to "10" and stop test if fails
+click "Drafted"
+click "Complete"
+check that page contains "Completed" and stop test if fails
+// Related-document navigation identifies this order by its persisted record ID.
+grab url and save it as "orderUrl"
+extract value by regex "(?<=/window/143/)[0-9]+" from stored value "orderUrl" and save it as "orderId"
