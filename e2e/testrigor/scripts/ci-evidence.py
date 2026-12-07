@@ -28,10 +28,17 @@ def status(stage,folder):
         data={'status':http_status,'detailsUrl':urllib.parse.urlunsplit((url.scheme,url.netloc,url.path,'',''))}
     except urllib.error.HTTPError as error:data={'status':None,'read_error':'HTTP '+str(error.code)}
     except Exception as error:data={'status':None,'read_error':type(error).__name__}
+    baseline=os.environ.get('EXPECTED_BASELINE_TASK_ID')
+    baseline_matches=True
+    if baseline and stage in ('access','before'):
+        run_id=urllib.parse.urlsplit(data.get('detailsUrl','')).path.rstrip('/').split('/')[-1]
+        baseline_matches=run_id==baseline
+        data['approved_baseline_matches']=baseline_matches
     (folder/(stage+'-status.json')).write_text(json.dumps(data,indent=2),encoding='utf-8')
     terminal=data.get('status') in TERMINAL
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as output:output.write('terminal='+str(terminal).lower()+'\n')
     if not terminal:raise ValueError('Suite active, unknown or unreadable; do not launch or dispose its worker')
+    if not baseline_matches:raise ValueError('Suite run changed from approved baseline; do not execute another cloud test')
 def main():
     folder=pathlib.Path(os.environ['CI_REPORT_DIR'])
     if sys.argv[1]=='status':status(sys.argv[2],folder)

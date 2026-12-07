@@ -1,4 +1,4 @@
-# Fork-only initial-push trial. Not the proposed upstream trigger policy.
+# Fork-only proposed setup loop: workflow runs2-4, one cloud execution maximum by operator grant.
 name: metasfresh testRigor fork trial
 on:
   push:
@@ -23,11 +23,11 @@ jobs:
           CI_CREDENTIAL: ${{ secrets.TESTRIGOR_CI_TOKEN }}
           AUTHORIZED_RUNNER: ${{ vars.TESTRIGOR_RUNNER }}
           ACTUAL_REPOSITORY: ${{ github.repository }}
-          NEW_BRANCH: ${{ github.event.created }}
+
         shell: bash
         run: |
           ready=false
-          if [[ "$E2E_ENABLED" == true && "$SUITE_ID" == qHJHfZnYvNi8tJbEA && -n "$CI_CREDENTIAL" && "$AUTHORIZED_RUNNER" == ubuntu-24.04 && "$ACTUAL_REPOSITORY" == AntonioVCruz/metasfresh && "$GITHUB_REF" == refs/heads/testrigor-ci/partial-shipment && "$NEW_BRANCH" == true ]]; then
+          if [[ "$E2E_ENABLED" == true && "$SUITE_ID" == qHJHfZnYvNi8tJbEA && -n "$CI_CREDENTIAL" && "$AUTHORIZED_RUNNER" == ubuntu-24.04 && "$ACTUAL_REPOSITORY" == AntonioVCruz/metasfresh && "$GITHUB_REF" == refs/heads/testrigor-ci/partial-shipment && "$GITHUB_RUN_ATTEMPT" == 1 && "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ && "$GITHUB_RUN_NUMBER" -ge 2 && "$GITHUB_RUN_NUMBER" -le 4 ]]; then
             ready=true
           fi
           printf 'ready=%s\n' "$ready" >> "$GITHUB_OUTPUT"
@@ -37,10 +37,18 @@ jobs:
     runs-on: ${{ vars.TESTRIGOR_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     env:
-      METASFRESH_E2E_STATE_DIR: ${{ runner.temp }}/metasfresh-e2e-${{ github.run_id }}-${{ github.run_attempt }}/state
-      CI_REPORT_DIR: ${{ runner.temp }}/metasfresh-e2e-${{ github.run_id }}-${{ github.run_attempt }}/reports
       TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+      EXPECTED_BASELINE_TASK_ID: McCbkNfpp76m8TFAi
     steps:
+      - name: Allocate isolated runtime directories
+        shell: bash
+        run: |
+          trial_root="$RUNNER_TEMP/metasfresh-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$trial_root/state" "$trial_root/reports"
+          {
+            printf 'METASFRESH_E2E_STATE_DIR=%s\n' "$trial_root/state"
+            printf 'CI_REPORT_DIR=%s\n' "$trial_root/reports"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, resolved2026-12-07
         with:
           persist-credentials: false
