@@ -39,6 +39,7 @@ jobs:
     env:
       TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
       EXPECTED_BASELINE_TASK_ID: McCbkNfpp76m8TFAi
+      EXPECTED_CASE_UUID: 972bc33a-6cbb-416a-83b2-9429a27ebfec
     steps:
       - name: Allocate isolated runtime directories
         shell: bash
@@ -70,10 +71,11 @@ jobs:
           const rules=fs.readdirSync(dir+'rules').filter(x=>x.endsWith('.txt'));
           if(cases.length!==1||rules.length!==4)throw Error('Unreviewed scope change');
           const data=r('yaml').parse(fs.readFileSync(dir+'test-cases/'+cases[0],'utf8'));
-          if(!data.testCaseUuid)throw Error('Suite-specific case identity must be designated');
+          const caseId=String(data.testCaseUuid??data.uuid??process.env.EXPECTED_CASE_UUID??'').trim();
+          if(!caseId||caseId!==process.env.EXPECTED_CASE_UUID)throw Error('Case identity differs from approved suite scope');
           const paths=[...cases.map(x=>dir+'test-cases/'+x),...rules.map(x=>dir+'rules/'+x)];
           const hashes=Object.fromEntries(paths.map(p=>[p,crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')]));
-          fs.writeFileSync(process.env.CI_REPORT_DIR+'/intended.json',JSON.stringify({suite:process.env.TESTRIGOR_SUITE_ID,case_ids:[data.testCaseUuid],flows:1,rules:4,application_sha:process.env.GITHUB_SHA,harness_sha:process.env.GITHUB_SHA,hashes,cli:'3.0.0',node:process.version,target:'http://localhost:18300/login'},null,2));
+          fs.writeFileSync(process.env.CI_REPORT_DIR+'/intended.json',JSON.stringify({suite:process.env.TESTRIGOR_SUITE_ID,case_ids:[caseId],flows:1,rules:4,application_sha:process.env.GITHUB_SHA,harness_sha:process.env.GITHUB_SHA,hashes,cli:'3.0.0',node:process.version,target:'http://localhost:18300/login'},null,2));
           NODE
       - name: Verify designated credential before source build
         env:
