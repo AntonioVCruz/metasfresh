@@ -1,0 +1,109 @@
+name: Optional metasfresh testRigor E2E
+on:
+  workflow_dispatch:
+    inputs:
+      expected_task_id:
+        description: Latest terminal run ID from the exclusively reserved suite
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: testrigor-${{ vars.TESTRIGOR_SUITE_ID || 'unconfigured' }}
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.config.outputs.ready }}
+    steps:
+      - id: config
+        env:
+          ENABLED: ${{ vars.TESTRIGOR_E2E_ENABLED }}
+          SUITE: ${{ vars.TESTRIGOR_SUITE_ID }}
+          RUNNER: ${{ vars.TESTRIGOR_RUNNER }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EXPECTED_TASK: ${{ inputs.expected_task_id }}
+        shell: bash
+        run: |
+          ready=false
+          if [[ "$ENABLED" == true && "$SUITE" =~ ^[A-Za-z0-9_-]+$ && "$RUNNER" == ubuntu-24.04 && "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" && "$EXPECTED_TASK" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            ready=true
+          fi
+          printf 'ready=%s\n' "$ready" >> "$GITHUB_OUTPUT"
+  browser:
+    # Configure selected-branch restrictions and an environment-level secret.
+    # Workflow expressions alone cannot protect a repository-level secret.
+    environment: testrigor-e2e
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+      EXPECTED_BASELINE_TASK_ID: ${{ inputs.expected_task_id }}
+      E2E_BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Allocate isolated directories
+        shell: bash
+        run: |
+          task_root="$RUNNER_TEMP/metasfresh-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$task_root/state" "$task_root/reports"
+          printf 'METASFRESH_E2E_STATE_DIR=%s\nCI_REPORT_DIR=%s\n' "$task_root/state" "$task_root/reports" >> "$GITHUB_ENV"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.15.0'
+      - name: Install pinned CLI and freeze parsed case scope
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm install --global @testrigor/testrigor-cli@3.0.0
+          testrigor --version > "$CI_REPORT_DIR/cli-version.txt"
+          CLI_PACKAGE_PATH="$(npm root --global)/@testrigor/testrigor-cli" node e2e/testrigor/scripts/ci-inputs.cjs
+      - name: Verify credential and exclusive terminal suite before source build
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: python3 e2e/testrigor/scripts/ci-run.py access
+      - name: Build checked-out source and snapshot synthetic baseline
+        run: |
+          {
+            nproc
+            free -h
+            df -h "$RUNNER_TEMP"
+            docker version
+            docker compose version
+          } > "$CI_REPORT_DIR/runner-capacity.log" 2>&1
+          bash e2e/testrigor/scripts/install-metasfresh.sh install
+          bash e2e/testrigor/scripts/install-metasfresh.sh snapshot
+          test "$(cat "$METASFRESH_E2E_STATE_DIR/deployment-source")" = "$GITHUB_SHA"
+          cp "$METASFRESH_E2E_STATE_DIR/deployment-source" "$CI_REPORT_DIR/deployment-source"
+          cp "$METASFRESH_E2E_STATE_DIR/baseline-$GITHUB_SHA.pgdump.sha256" "$CI_REPORT_DIR/baseline.sha256"
+          project="metasfresh-testrigor-$(cat "$METASFRESH_E2E_STATE_DIR/installation-id")"
+          docker ps --filter "label=com.docker.compose.project=$project" --format '{{.Names}} {{.Image}} {{.Status}}' > "$CI_REPORT_DIR/runtime-containers.txt"
+          for container in $(docker ps -q --filter "label=com.docker.compose.project=$project"); do
+            docker inspect --format '{{.Name}} {{.Image}} {{.State.Health.Status}} {{json .HostConfig.PortBindings}}' "$container"
+          done > "$CI_REPORT_DIR/runtime-images.txt"
+      - name: Request eight cases and restore each baseline; identity reconciliation remains manual
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: python3 e2e/testrigor/scripts/ci-run.py run
+      - name: Dispose only after terminal state is established
+        if: always()
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: python3 e2e/testrigor/scripts/ci-run.py dispose
+      - name: Prepare sanitized provisional summary
+        if: always()
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: python3 e2e/testrigor/scripts/ci-run.py publish
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: metasfresh-testrigor-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.CI_REPORT_DIR }}/public/summary.json
+          retention-days: 7

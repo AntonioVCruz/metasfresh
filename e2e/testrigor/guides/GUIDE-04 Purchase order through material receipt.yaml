@@ -1,0 +1,87 @@
+labels: [guide, guide-04, purchasing, receiving, draft]
+customSteps: |
+  metasfresh-guide-create-purchase-fixtures
+  metasfresh-login
+  type alt+2
+  enter "New Purchase Order" into "Type phrase here"
+  click "New Purchase Order"
+  check that url matches regex ".*/window/181/[0-9]+$" and stop test if fails
+  click input "Business Partner" to the left of "Partner Location"
+  type stored value "vendorCode"
+  click string with parameters "${vendorCode}_E2E vendor ${fixtureKey}"
+  check that "Partner Location" has value string with parameters "E2E vendor ${fixtureKey}" and stop test if fails
+  click "Warehouse dropdown" using ai
+  // Fixture warehouse sorts last; the isolated probe has at most 13 options.
+  // Arrow navigation reveals the last option; click its exact generated caption below.
+  wait up to 30 seconds until page "the open Warehouse dropdown shows selectable options" using ai
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  type arrow down
+  click stored value "warehouseOption"
+  click button "Batch entry"
+  click input "Product" to the left of "Packing Instruction"
+  type stored value "productCode"
+  click string with parameters "E2E item ${fixtureKey}_${productCode}"
+  enter "10" into "Quantity"
+  type enter
+  click button "Close batch entry"
+  check that first table at column "Product" the value count is equal to "1"
+  scroll right on first table until page contains "UOM"
+  check that first table at first row and column exactly "Quantity" is equal as a number to "10" and stop test if fails
+  click "Drafted"
+  click "Complete"
+  check that page contains "Completed" and stop test if fails
+  grab url and save it as "purchaseOrderUrl"
+  extract value by regex "(?<=/window/181/)[0-9]+" from stored value "purchaseOrderUrl" and save it as "purchaseOrderId"
+  type alt+6
+  click "Material Receipt Candidates"
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${purchaseOrderId}(&.*)?$" and stop test if fails
+  check that first table at column "Product" the value count is equal to "1"
+  check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+  // This action requires an explicit single row. The related view already
+  // selects it; Select all would promote it to a bulk-selection sentinel.
+  check that page contains "1 item(s) selected" and stop test if fails
+  click "action dropdown arrow at the far right of the Actions toolbar" using ai
+  // Receive CUs generates planning HUs for the outstanding ten consumer units;
+  // Receive HUs is the separate configurable packing/TU/LU process.
+  click "Receive CUs"
+  // Receiving is a two-stage process; opening the HU editor alone is not a receipt.
+  check that page contains "Planning" and stop test if fails
+  // The generated HU is already selected and its receipt action is visible.
+  click button "Create material receipt"
+  check that page contains "Active" and stop test if fails
+  click button "Done"
+  go back
+  check that url is equal to stored value "purchaseOrderUrl" and stop test if fails
+  type alt+6
+  click "Material Receipt"
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${purchaseOrderId}(&.*)?$" and stop test if fails
+  scroll right on first table until page contains "Status" using OCR
+  check that first table at column exactly "Status" the value count is equal to "1"
+  check that first table at first row and column exactly "Status" is equal to "Completed" and stop test if fails
+  double click "Completed"
+  check that first table at column "Product" the value count is equal to "1"
+  check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+  scroll right on first table until page contains "UOM"
+  check that first table at first row and column exactly "Quantity" is equal as a number to "10" and stop test if fails
+  reload
+  check that page contains "Completed" and stop test if fails
+  scroll right on first table until page contains "UOM"
+  check that first table at first row and column exactly "Quantity" is equal as a number to "10" and stop test if fails
