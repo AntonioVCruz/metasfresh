@@ -1,0 +1,42 @@
+type alt+2
+enter "New Sales Order" into "Type phrase here"
+click "New Sales Order"
+click input "Business Partner" to the left of "Partner Location"
+type stored value "customerCode"
+click string with parameters "${customerCode}_E2E customer ${fixtureKey}"
+check that "Partner Location" has value string with parameters "E2E customer ${fixtureKey}" and stop test if fails
+click "Warehouse dropdown" using ai
+// Fixture warehouse sorts last; the isolated probe has at most 13 options.
+// Arrow navigation clamps at the end. Assert the exact captured value below.
+wait up to 30 seconds until page "the open Warehouse dropdown shows selectable options" using ai
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+click stored value "warehouseOption"
+click button "Batch entry"
+click input "Product" to the left of "Packing Instruction"
+type stored value "productCode"
+click string with parameters "E2E item ${fixtureKey}_${productCode}"
+enter "10" into "Quantity"
+type enter
+click button "Close batch entry"
+check that first table at column "Product" the value count is equal to "1"
+grab url and save it as "orderUrl"
+extract value by regex "(?<=/window/143/)[0-9]+" from stored value "orderUrl" and save it as "orderId"

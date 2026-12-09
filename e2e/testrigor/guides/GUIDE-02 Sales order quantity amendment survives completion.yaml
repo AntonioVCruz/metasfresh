@@ -1,0 +1,30 @@
+labels: [guide, guide-02, sales, draft]
+customSteps: |
+  metasfresh-create-sales-fixtures
+  metasfresh-login
+  metasfresh-guide-create-draft-order
+  check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+  // Exact column matching excludes the read-only Available Quantity field.
+  // OCR makes the scroll condition depend on visible content, not offscreen text.
+  scroll right on first table until page contains "UOM" using OCR
+  check that first table at row containing stored value "productCode" and column exactly "Quantity" is equal as a number to "10" and stop test if fails
+  double click first table at first row and column exactly "Quantity"
+  type ctrl+a
+  type "7"
+  type tab
+  check that first table at row containing stored value "productCode" and column exactly "Quantity" is equal as a number to "7" and stop test if fails
+  reload
+  check that page contains "Drafted" and stop test if fails
+  scroll right on first table until page contains "UOM" using OCR
+  check that first table at row containing stored value "productCode" and column exactly "Quantity" is equal as a number to "7" and stop test if fails
+  click "Drafted"
+  click "Complete"
+  check that page contains "Completed" and stop test if fails
+  reload
+  scroll right on first table until page contains "UOM" using OCR
+  check that first table at row containing stored value "productCode" and column exactly "Quantity" is equal as a number to "7" and stop test if fails
+  metasfresh-open-order-shipment-schedules
+  check that first table at column "Sales order" the value count is equal to "1"
+  scroll left on first table until page contains "Product" using OCR
+  double click string with parameters "${productCode}_E2E item ${fixtureKey}"
+  check that "Quantity Ordered" has value "7" and stop test if fails

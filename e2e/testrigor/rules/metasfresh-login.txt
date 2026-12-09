@@ -1,0 +1,5 @@
+enter stored value "testUsername" into "Login"
+// The pre-login page can use the seed language; this user switches to en_US.
+enter stored value "testPassword" into "Password" or "Passwort"
+click button "Login"
+check that page contains "Dashboard" and stop test if fails
