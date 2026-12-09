@@ -1,0 +1,52 @@
+# Draft: strict syntax and browser verification are tracked in ../guides/README.md.
+# Start from the clean synthetic baseline; restore it after this case, even on failure.
+labels: [sales, zero-delivery, regression-draft]
+customSteps: |
+  metasfresh-create-sales-fixtures
+  metasfresh-login
+  metasfresh-create-order-for-ten
+  metasfresh-open-order-shipment-schedules
+  check that first table at column "Sales order" the value count is equal to "1"
+  check that first table at first row and column "Available Quantity" is equal as a number to "10" and stop test if fails
+  check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+  scroll left on first table until page contains "Product"
+  double click string with parameters "${productCode}_E2E item ${fixtureKey}"
+  check that "Quantity Ordered" has value "10" and stop test if fails
+  enter "0" into "Liefermenge abw."
+  type tab
+  check that "To deliver (stock UOM)" has value "0" and stop test if fails
+  reload
+  check that "Liefermenge abw." has value "0" and stop test if fails
+  check that "To deliver (stock UOM)" has value "0" and stop test if fails
+  go back
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "0" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "0" and stop test if fails
+  // Verify in the browser whether this zero-scope action finishes or reports no eligible rows.
+  // A process error must fail this draft; never suppress it to obtain a pass.
+  metasfresh-generate-selected-shipment
+  reload
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "0" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "0" and stop test if fails
+  check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+  scroll left on first table until page contains "Product"
+  double click string with parameters "${productCode}_E2E item ${fixtureKey}"
+  enter "10" into "Liefermenge abw."
+  type tab
+  check that "To deliver (stock UOM)" has value "10" and stop test if fails
+  go back
+  metasfresh-generate-selected-shipment
+  // The resumed shipment is asynchronous; refresh until its saved quantity is visible.
+  reload up to 12 times until first table at first row and column exactly "Shipped (stock UOM)" is equal as a number to "10"
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "10" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "0" and stop test if fails
+  go back
+  type alt+6
+  click "Shipment (Customer)"
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+  // Exactly one delivery note after both attempts guards against an extra zero-quantity document.
+  scroll right on first table until page contains "Document Status"
+  check that first table at column "Document Status" the value count is equal to "1"
+  check that first table at first row and column "Document Status" is equal to "Completed" and stop test if fails

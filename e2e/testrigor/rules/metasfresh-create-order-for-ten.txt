@@ -10,6 +10,30 @@ check that page contains stored value "customerOption" and stop test if fails
 click stored value "customerOption"
 check that "Partner Location" has value string with parameters "E2E customer ${fixtureKey}" and stop test if fails
 click "Warehouse dropdown" using ai
+// The generated fixture warehouse sorts last in this isolated catalog (at most
+// 13 options in the populated probe). Arrow navigation clamps at the last option;
+// click the exact generated option after revealing it; do not select by position alone.
+wait up to 30 seconds until page "the open Warehouse dropdown shows selectable options" using ai
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
+type arrow down
 click stored value "warehouseOption"
 click button "Batch entry"
 click input "Product" to the left of "Packing Instruction"

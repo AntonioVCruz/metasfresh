@@ -1,0 +1,40 @@
+# Draft: no passing browser execution is claimed for this case.
+labels: [sales, selection-isolation, regression-draft]
+customSteps: |
+  metasfresh-create-two-product-sales-fixtures
+  metasfresh-login
+  metasfresh-create-two-product-order
+  metasfresh-open-order-shipment-schedules
+  check that first table at column "Sales order" the value count is equal to "2"
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at row containing stored value "productCode" and column "To deliver (stock UOM)" is equal as a number to "10" and stop test if fails
+  check that first table at row containing stored value "otherProductCode" and column "To deliver (stock UOM)" is equal as a number to "7" and stop test if fails
+  check that first table at row containing stored value "productCode" and column "Shipped (stock UOM)" is equal as a number to "0" and stop test if fails
+  check that first table at row containing stored value "otherProductCode" and column "Shipped (stock UOM)" is equal as a number to "0" and stop test if fails
+  // Clicking the sole selected row toggles it off. Visit the other row first,
+  // then the intended row, so the final plain click always selects the intended product.
+  scroll left on first table until page contains "Product"
+  click string with parameters "${otherProductCode}_E2E other ${fixtureKey}"
+  click string with parameters "${productCode}_E2E item ${fixtureKey}"
+  check that page contains "1 item(s) selected" and stop test if fails
+  metasfresh-generate-selected-shipment
+  reload
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at column "Sales order" the value count is equal to "2"
+  check that first table at row containing stored value "productCode" and column "Shipped (stock UOM)" is equal as a number to "10" and stop test if fails
+  check that first table at row containing stored value "productCode" and column "To deliver (stock UOM)" is equal as a number to "0" and stop test if fails
+  check that first table at row containing stored value "otherProductCode" and column "Shipped (stock UOM)" is equal as a number to "0" and stop test if fails
+  check that first table at row containing stored value "otherProductCode" and column "To deliver (stock UOM)" is equal as a number to "7" and stop test if fails
+  go back
+  type alt+6
+  click "Shipment (Customer)"
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+  scroll right on first table until page contains "Document Status" using OCR
+  check that first table at column "Document Status" the value count is equal to "1"
+  check that first table at first row and column "Document Status" is equal to "Completed" and stop test if fails
+  double click "Completed"
+  check that first table at column "Product" the value count is equal to "1"
+  check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+  check that first table at first row and column "Product" does not contain stored value "otherProductCode" and stop test if fails
+  scroll right on first table until page contains "UOM"
+  check that first table at first row and column exactly "Quantity" is equal as a number to "10" and stop test if fails

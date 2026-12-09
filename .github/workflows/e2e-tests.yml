@@ -1,4 +1,3 @@
-# Fork-only proposed setup loop: workflow runs2-4, one cloud execution maximum by operator grant.
 name: metasfresh testRigor fork trial
 on:
   push:
@@ -18,71 +17,53 @@ jobs:
     steps:
       - id: config
         env:
-          E2E_ENABLED: ${{ vars.TESTRIGOR_E2E_ENABLED }}
-          SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
-          CI_CREDENTIAL: ${{ secrets.TESTRIGOR_CI_TOKEN }}
-          AUTHORIZED_RUNNER: ${{ vars.TESTRIGOR_RUNNER }}
+          ENABLED: ${{ vars.TESTRIGOR_E2E_ENABLED }}
+          SUITE: ${{ vars.TESTRIGOR_SUITE_ID }}
+          CREDENTIAL: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+          RUNNER: ${{ vars.TESTRIGOR_RUNNER }}
           ACTUAL_REPOSITORY: ${{ github.repository }}
-
+          EXPECTED_TASK: igZmNgxy87aCgWXy3
         shell: bash
         run: |
           ready=false
-          if [[ "$E2E_ENABLED" == true && "$SUITE_ID" == qHJHfZnYvNi8tJbEA && -n "$CI_CREDENTIAL" && "$AUTHORIZED_RUNNER" == ubuntu-24.04 && "$ACTUAL_REPOSITORY" == AntonioVCruz/metasfresh && "$GITHUB_REF" == refs/heads/testrigor-ci/partial-shipment && "$GITHUB_RUN_ATTEMPT" == 1 && "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ && "$GITHUB_RUN_NUMBER" -ge 2 && "$GITHUB_RUN_NUMBER" -le 4 ]]; then
+          if [[ "$ENABLED" == true && "$SUITE" =~ ^[A-Za-z0-9_-]+$ && -n "$CREDENTIAL" && "$RUNNER" == ubuntu-24.04 && "$GITHUB_REF" == refs/heads/testrigor-ci/partial-shipment && "$ACTUAL_REPOSITORY" == AntonioVCruz/metasfresh && "$SUITE" == qHJHfZnYvNi8tJbEA && "$GITHUB_RUN_NUMBER" == 4 && "$GITHUB_RUN_ATTEMPT" == 1 && "$EXPECTED_TASK" =~ ^[A-Za-z0-9_-]+$ ]]; then
             ready=true
           fi
           printf 'ready=%s\n' "$ready" >> "$GITHUB_OUTPUT"
   browser:
     needs: gate
-    if: needs.gate.outputs.ready == 'true'
-    runs-on: ${{ vars.TESTRIGOR_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 90
+    if: needs.gate.outputs.ready == 'true' && github.run_attempt == 1 && github.run_number == 4 && github.repository == 'AntonioVCruz/metasfresh' && github.ref == 'refs/heads/testrigor-ci/partial-shipment'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     env:
       TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
-      EXPECTED_BASELINE_TASK_ID: McCbkNfpp76m8TFAi
-      EXPECTED_CASE_UUID: 972bc33a-6cbb-416a-83b2-9429a27ebfec
+      EXPECTED_BASELINE_TASK_ID: igZmNgxy87aCgWXy3
+      E2E_BRANCH: ${{ github.ref_name }}
     steps:
-      - name: Allocate isolated runtime directories
+      - name: Allocate isolated directories
         shell: bash
         run: |
-          trial_root="$RUNNER_TEMP/metasfresh-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          mkdir -p "$trial_root/state" "$trial_root/reports"
-          {
-            printf 'METASFRESH_E2E_STATE_DIR=%s\n' "$trial_root/state"
-            printf 'CI_REPORT_DIR=%s\n' "$trial_root/reports"
-          } >> "$GITHUB_ENV"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, resolved2026-12-07
+          task_root="$RUNNER_TEMP/metasfresh-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$task_root/state" "$task_root/reports"
+          printf 'METASFRESH_E2E_STATE_DIR=%s\nCI_REPORT_DIR=%s\n' "$task_root/state" "$task_root/reports" >> "$GITHUB_ENV"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, resolved2026-12-07
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.15.0'
-      - name: Prepare exact CLI and intended scope
+      - name: Install pinned CLI and freeze parsed case scope
         shell: bash
         run: |
-          mkdir -p "$CI_REPORT_DIR" "$METASFRESH_E2E_STATE_DIR"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           npm install --global @testrigor/testrigor-cli@3.0.0
           testrigor --version > "$CI_REPORT_DIR/cli-version.txt"
-          CLI_PACKAGE_PATH="$(npm root --global)/@testrigor/testrigor-cli" node <<'NODE'
-          const fs=require('fs'),crypto=require('crypto');
-          const r=require('module').createRequire(process.env.CLI_PACKAGE_PATH+'/package.json');
-          const dir='e2e/testrigor/';
-          const cases=fs.readdirSync(dir+'test-cases').filter(x=>x.endsWith('.yaml'));
-          const rules=fs.readdirSync(dir+'rules').filter(x=>x.endsWith('.txt'));
-          if(cases.length!==1||rules.length!==4)throw Error('Unreviewed scope change');
-          const data=r('yaml').parse(fs.readFileSync(dir+'test-cases/'+cases[0],'utf8'));
-          const caseId=String(data.testCaseUuid??data.uuid??process.env.EXPECTED_CASE_UUID??'').trim();
-          if(!caseId||caseId!==process.env.EXPECTED_CASE_UUID)throw Error('Case identity differs from approved suite scope');
-          const paths=[...cases.map(x=>dir+'test-cases/'+x),...rules.map(x=>dir+'rules/'+x)];
-          const hashes=Object.fromEntries(paths.map(p=>[p,crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')]));
-          fs.writeFileSync(process.env.CI_REPORT_DIR+'/intended.json',JSON.stringify({suite:process.env.TESTRIGOR_SUITE_ID,case_ids:[caseId],flows:1,rules:4,application_sha:process.env.GITHUB_SHA,harness_sha:process.env.GITHUB_SHA,hashes,cli:'3.0.0',node:process.version,target:'http://localhost:18300/login'},null,2));
-          NODE
-      - name: Verify designated credential before source build
+          CLI_PACKAGE_PATH="$(npm root --global)/@testrigor/testrigor-cli" node e2e/testrigor/scripts/ci-inputs.cjs
+      - name: Verify credential and exclusive terminal suite before source build
         env:
           TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
-        run: python3 e2e/testrigor/scripts/ci-evidence.py status access
-      - name: Record disposable runner capacity
-        shell: bash
+        run: python3 e2e/testrigor/scripts/ci-run.py access
+      - name: Build checked-out source and snapshot synthetic baseline
         run: |
           {
             nproc
@@ -90,79 +71,31 @@ jobs:
             df -h "$RUNNER_TEMP"
             docker version
             docker compose version
-            docker system df
           } > "$CI_REPORT_DIR/runner-capacity.log" 2>&1
-      - name: Build source and snapshot isolated synthetic database
-        run: |
           bash e2e/testrigor/scripts/install-metasfresh.sh install
           bash e2e/testrigor/scripts/install-metasfresh.sh snapshot
-      - name: Record source, runtime images and verified baseline
-        shell: bash
-        run: |
           test "$(cat "$METASFRESH_E2E_STATE_DIR/deployment-source")" = "$GITHUB_SHA"
-          baseline="$METASFRESH_E2E_STATE_DIR/baseline-$GITHUB_SHA.pgdump"
-          actual_digest=$(sha256sum "$baseline")
-          test "${actual_digest%% *}" = "$(cat "$baseline.sha256")"
-          printf '%s\n' "$actual_digest" > "$CI_REPORT_DIR/baseline.sha256"
           cp "$METASFRESH_E2E_STATE_DIR/deployment-source" "$CI_REPORT_DIR/deployment-source"
-          container_ids=$(docker ps --quiet --filter label=com.docker.compose.project=metasfresh-testrigor-e2e)
-          mapfile -t containers <<< "$container_ids"
-          test "${#containers[@]}" -eq 7
-          for container in "${containers[@]}"; do
+          cp "$METASFRESH_E2E_STATE_DIR/baseline-$GITHUB_SHA.pgdump.sha256" "$CI_REPORT_DIR/baseline.sha256"
+          docker ps --filter label=com.docker.compose.project=metasfresh-testrigor-e2e --format '{{.Names}} {{.Image}} {{.Status}}' > "$CI_REPORT_DIR/runtime-containers.txt"
+          for container in $(docker ps -q --filter label=com.docker.compose.project=metasfresh-testrigor-e2e); do
             docker inspect --format '{{.Name}} {{.Image}} {{.State.Health.Status}} {{json .HostConfig.PortBindings}}' "$container"
-            image=$(docker inspect --format '{{.Image}}' "$container")
-            docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$image"
           done > "$CI_REPORT_DIR/runtime-images.txt"
-      - name: Refuse active or unknown suite
+      - name: Execute eight independent cases with per-case baseline restore
         env:
           TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
-        run: python3 e2e/testrigor/scripts/ci-evidence.py status before
-      - name: Run single case with ordinary file persistence
-        id: cloud
+        run: python3 e2e/testrigor/scripts/ci-run.py run
+      - name: Retain failure logs
+        if: failure()
+        run: bash e2e/testrigor/scripts/install-metasfresh.sh logs > "$CI_REPORT_DIR/infra.log" 2>&1
+      - name: Dispose only after terminal state is established
+        if: always()
         env:
           TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
-        shell: bash
-        run: |
-          touch "$CI_REPORT_DIR/cloud-attempted"
-          if env -u TR_BRANCH -u TR_COMMIT testrigor test-suite run "$TESTRIGOR_SUITE_ID" --localhost --url http://localhost:18300/login --test-cases-path 'e2e/testrigor/test-cases/*.yaml' --rules-path 'e2e/testrigor/rules/*.txt' --junit-report-save-path "$CI_REPORT_DIR/junit.xml" >"$CI_REPORT_DIR/cli.log" 2>&1; then
-            run_exit=0
-          else
-            run_exit=$?
-          fi
-          printf '%s\n' "$run_exit" > "$CI_REPORT_DIR/cli.exit"
-          exit "$run_exit"
-      - name: Establish terminal remote state
-        id: after
-        if: always() && steps.cloud.outcome != 'skipped'
-        env:
-          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
-        run: python3 e2e/testrigor/scripts/ci-evidence.py status after
-      - name: Restore baseline after terminal run
-        if: always() && steps.after.outputs.terminal == 'true'
-        shell: bash
-        run: |
-          if bash e2e/testrigor/scripts/install-metasfresh.sh restore >"$CI_REPORT_DIR/cleanup.log" 2>&1; then
-            cleanup_exit=0
-          else
-            cleanup_exit=$?
-          fi
-          printf '%s\n' "$cleanup_exit" > "$CI_REPORT_DIR/cleanup.exit"
-          exit "$cleanup_exit"
-      - name: Reconcile CLI, JUnit identities, remote status and cleanup
-        if: always() && steps.cloud.outcome != 'skipped'
-        run: python3 e2e/testrigor/scripts/ci-evidence.py validate
-      - name: Retain failure container logs
-        if: failure() || cancelled()
-        run: |
-          mkdir -p "$CI_REPORT_DIR"
-          bash e2e/testrigor/scripts/install-metasfresh.sh logs > "$CI_REPORT_DIR/infra.log" 2>&1
-      - name: Dispose owned local stack when remote is terminal or no run started
-        if: always() && (steps.cloud.outcome == 'skipped' || steps.after.outputs.terminal == 'true')
-        run: bash e2e/testrigor/scripts/install-metasfresh.sh reset
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, resolved2026-12-07
+        run: python3 e2e/testrigor/scripts/ci-run.py dispose
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: metasfresh-testrigor-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.CI_REPORT_DIR }}/
           retention-days: 7
-          if-no-files-found: warn
