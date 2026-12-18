@@ -1,0 +1,22 @@
+# Observed non-secret development profile, verified by native suite export.
+# Reference for deliberate suite setup; the run example does not apply this file.
+# Compare existing settings and obtain approval before importing configuration.
+# The misspelling in maximumNumerOfRetries is the service's exported key.
+maximumNumerOfRetries: 0
+maximumNumberOfPreviousClickRetries: 2
+screenRetestStrategy: LAST
+failedStepTreatmentStrategy: PROCEED_IF_POSSIBLE
+validationActionErrorTreatment: PROCEED_EXECUTION_WITH_CRITICAL_ERROR
+clickHoverDragActionErrorTreatment: STOP_EXECUTION
+customActionErrorTreatment: STOP_EXECUTION
+enterActionErrorTreatment: PROCEED_EXECUTION_WITH_CRITICAL_ERROR
+useParallelCombinator: false
+allCombinations: false
+maximumNumberOfFlows: 0
+pageReadStrategy: SHORT_XPATH
+browserLanguage: en_US
+screenWidth: 1280
+screenHeight: 1024
+horizontalScrollStrategy: CENTER
+scrollLength: WITH_STICKY_97
+scrollBeforeCheckStrategy: AUTOMATIC

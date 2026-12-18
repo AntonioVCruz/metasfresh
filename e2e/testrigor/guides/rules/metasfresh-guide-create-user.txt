@@ -1,0 +1,5 @@
+// Create an isolated login only; the guide must create its own business partner in the UI.
+grab url and save it as "startUrl"
+extract value by regex "^https?://[^/]+" from stored value "startUrl" and save it as "appOrigin"
+save string with parameters "${appOrigin}/api/v2/frontendTesting" as "fixtureApiUrl"
+call api post stored value "fixtureApiUrl" with headers "Content-Type:application/json" and body "{\"login\":{\"user\":{\"language\":\"en_US\"}}}" and get "$.login.user.username" and save it as "testUsername" and get "$.login.user.password" and save it as "testPassword" and then check that http code is 200

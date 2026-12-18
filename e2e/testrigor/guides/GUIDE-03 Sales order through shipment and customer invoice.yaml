@@ -1,0 +1,7 @@
+labels: [guide, guide-03, sales, invoicing, draft]
+customSteps: |
+  metasfresh-create-sales-fixtures
+  metasfresh-login
+  metasfresh-create-order-for-ten
+  metasfresh-guide-ship-full-order
+  metasfresh-guide-invoice-shipped-order

@@ -1,0 +1,19 @@
+labels: [guide, guide-05, invoicing, reversal, draft]
+customSteps: |
+  // Independent setup: this guide never consumes GUIDE-03's invoice.
+  metasfresh-create-sales-fixtures
+  metasfresh-login
+  metasfresh-create-order-for-ten
+  metasfresh-guide-ship-full-order
+  metasfresh-guide-invoice-shipped-order
+  click "Completed"
+  check that page contains "Reverse - Correct" and stop test if fails
+  check that page does not contain "Void" and stop test if fails
+  click "Reverse - Correct"
+  check that page contains "Reversed" and stop test if fails
+  reload
+  check that url is equal to stored value "invoiceUrl" and stop test if fails
+  check that page contains "Reversed" and stop test if fails
+  click "Reversed"
+  check that page does not contain "Reverse - Correct" and stop test if fails
+  type escape

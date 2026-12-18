@@ -1,0 +1,47 @@
+labels: [guide, guide-01, master-data, draft]
+customSteps: |
+  metasfresh-guide-create-user
+  metasfresh-login
+  generate from regex "[a-z]{16}", and save as "guideKey"
+  save string with parameters "TR customer ${guideKey}" as "guideCustomerName"
+  type alt+2
+  enter "New Business Partner" into "Type phrase here"
+  click "New Business Partner"
+  check that url matches regex ".*/window/123/[0-9]+$" and stop test if fails
+  enter stored value "guideCustomerName" into "Company Name"
+  type tab
+  check that "Company Name" has value stored value "guideCustomerName" and stop test if fails
+  // The flag is an unlabeled checkbox in the Customer tab's one-row grid.
+  click exactly "Customer"
+  check that first table at column exactly "Payment Rule" the value count is equal to "1"
+  scroll left on first table
+  scroll left on first table
+  scroll left on first table
+  double click first table at first row and column exactly "Customer"
+  // A checkbox value of 1 selects it without depending on an absent form label.
+  enter "1" into first table at first row and column exactly "Customer"
+  type tab
+  check that page "shows the Customer checkbox checked in the only row of the Customer tab" using ai
+  grab url and save it as "guideCustomerUrl"
+  grab value from input "Search Key" and save it as "guideCustomerCode"
+  check that stored value "guideCustomerCode" itself matches regex ".+" and stop test if fails
+  reload
+  check that url is equal to stored value "guideCustomerUrl" and stop test if fails
+  check that "Company Name" has value stored value "guideCustomerName" and stop test if fails
+  check that "Search Key" has value stored value "guideCustomerCode" and stop test if fails
+  click exactly "Customer"
+  scroll left on first table
+  scroll left on first table
+  scroll left on first table
+  check that page "shows the Customer checkbox checked in the only row of the Customer tab" using ai
+  save string with parameters "TR customer updated ${guideKey}" as "guideUpdatedCustomerName"
+  enter stored value "guideUpdatedCustomerName" into "Company Name"
+  type tab
+  reload
+  check that "Company Name" has value stored value "guideUpdatedCustomerName" and stop test if fails
+  check that "Search Key" has value stored value "guideCustomerCode" and stop test if fails
+  click exactly "Customer"
+  scroll left on first table
+  scroll left on first table
+  scroll left on first table
+  check that page "shows the Customer checkbox checked in the only row of the Customer tab" using ai

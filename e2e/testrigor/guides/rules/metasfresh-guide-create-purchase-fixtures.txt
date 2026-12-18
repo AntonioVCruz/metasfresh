@@ -1,0 +1,14 @@
+// No stock or receipt is pre-created: receipt creation is the behavior under test.
+grab url and save it as "startUrl"
+extract value by regex "^https?://[^/]+" from stored value "startUrl" and save it as "appOrigin"
+save string with parameters "${appOrigin}/api/v2/frontendTesting" as "fixtureApiUrl"
+generate from regex "[a-z]{16}", and save as "fixtureKey"
+call api post stored value "fixtureApiUrl" with headers "Content-Type:application/json" and body from the string with parameters text starting from next line and ending with [END]
+{
+  "login": {"user": {"language": "en_US"}},
+  "bpartners": {"vendor": {"bpartnerCode": "E2E${fixtureKey}", "name": "E2E vendor ${fixtureKey}", "isVendor": true, "isCustomer": false, "isSoPriceList": false}},
+  "products": {"item": {"value": "${fixtureKey}", "name": "E2E item ${fixtureKey}", "type": "Item", "prices": [{"price": 10.0, "currencyCode": "EUR"}]}},
+  "warehouses": {"warehouse": {}}
+}
+[END] and get "$.login.user.username" and save it as "testUsername" and get "$.login.user.password" and save it as "testPassword" and get "$.bpartners.vendor.bpartnerCode" and save it as "vendorCode" and get "$.products.item.productCode" and save it as "productCode" and get "$.warehouses.warehouse.warehouseCode" and save it as "warehouseCode" and get "$.warehouses.warehouse.warehouseName" and save it as "warehouseName" and then check that http code is 200
+save string with parameters "${warehouseCode}_${warehouseName}" as "warehouseOption"

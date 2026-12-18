@@ -1,0 +1,6 @@
+click "action dropdown arrow at the far right of the Actions toolbar" using ai
+click "Generate shipments"
+click "QuantityType dropdown field" using ai
+click "Quantity to deliver"
+check that checkbox "Complete Shipment Note" is checked and stop test if fails
+click button "Start"

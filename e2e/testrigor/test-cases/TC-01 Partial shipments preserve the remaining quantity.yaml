@@ -1,0 +1,48 @@
+labels: [smoke, sales, partial-shipment]
+customSteps: |
+  metasfresh-create-sales-fixtures
+  metasfresh-login
+  metasfresh-create-order-for-ten
+  type alt+6
+  click "Shipment Disposition"
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+  check that url contains "refType=143" and stop test if fails
+  // Only this order's single product/warehouse candidate may be acted on.
+  check that first table at column "Sales order" the value count is equal to "1"
+  check that first table at first row and column "Available Quantity" is equal as a number to "10" and stop test if fails
+  double click first table at row containing stored value "productCode" and column "Product"
+  check that "Quantity Ordered" has value "10" and stop test if fails
+  // This override currently has a German caption even in the English UI.
+  enter "6" into "Liefermenge abw."
+  type tab
+  check that "To deliver (stock UOM)" has value "6" and stop test if fails
+  go back
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at column "Shipped (stock UOM)" the value count is equal to "1"
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "6" and stop test if fails
+  metasfresh-generate-selected-shipment
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "6" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "4" and stop test if fails
+  reload
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at column "Shipped (stock UOM)" the value count is equal to "1"
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "6" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "4" and stop test if fails
+  metasfresh-generate-selected-shipment
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "10" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "0" and stop test if fails
+  reload
+  scroll right on first table until page contains "Shipped (stock UOM)"
+  check that first table at column "Shipped (stock UOM)" the value count is equal to "1"
+  check that first table at first row and column "Shipped (stock UOM)" is equal as a number to "10" and stop test if fails
+  check that first table at first row and column "To deliver (stock UOM)" is equal as a number to "0" and stop test if fails
+  go back
+  check that page contains "Completed" and stop test if fails
+  type alt+6
+  click "Shipment (Customer)"
+  check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+  scroll right on first table until page contains "Document Status"
+  check that first table at column "Document Status" the value count is equal to "2"
+  check that first table at first row and column "Document Status" is equal to "Completed" and stop test if fails
+  check that first table at second row and column "Document Status" is equal to "Completed" and stop test if fails

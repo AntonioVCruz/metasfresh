@@ -1,0 +1,22 @@
+ARG BACKEND_IMAGE
+FROM ${BACKEND_IMAGE} AS source
+
+# Follow cicd.yaml's current source-SQL aggregation, rather than the obsolete
+# dist/sql output expected by Dockerfile.db-migration-tool.
+RUN set -eu; \
+    stray=$(find /backend -path '*/src/main/sql/postgresql/system/*.sql' -not -path '*/system/*/*'); \
+    test -z "$stray"; \
+    mkdir /migration-sql; \
+    find /backend -path '*/src/main/sql/postgresql/system/*/*.sql' \
+        -exec sh -c 'for source do module=$(basename "$(dirname "$source")"); mkdir -p "/migration-sql/$module"; cp "$source" "/migration-sql/$module/"; done' sh {} +
+
+FROM eclipse-temurin:17-jdk-jammy
+RUN apt-get update && apt-get install -y locales netcat postgresql-client && rm -rf /var/lib/apt/lists/* \
+    && localedef -i de_DE -c -f UTF-8 -A /usr/share/locale/locale.alias de_DE.UTF-8
+ENV LANG=de_DE.UTF-8 LANGUAGE=de_DE.UTF-8 LC_MESSAGES=de_DE.UTF-8 TZ=Europe/Berlin
+WORKDIR /migrations
+COPY --from=source /migration-sql/ sql/
+COPY --from=source /backend/de.metas.migration/de.metas.migration.cli/target/de.metas.migration.cli-10.0.0.jar de.metas.migration.cli.jar
+COPY docker-builds/db/init-preloaded/migrate.properties .
+COPY docker-builds/metadata/build-info.properties .
+CMD ["java", "-jar", "de.metas.migration.cli.jar", "-d", ".", "-s", "migrate.properties"]

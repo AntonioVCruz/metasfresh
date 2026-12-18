@@ -1,0 +1,62 @@
+// Preconditions: on the originating sales order, already fully shipped.
+type alt+6
+click "Sales Invoice Candidates"
+check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+check that first table at column "Product" the value count is equal to "1"
+check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+// Exactly one order-scoped candidate: select-all preserves selection if it was already selected.
+click "Select all on this page"
+check that page contains "1 item(s) selected" and stop test if fails
+wait up to 30 seconds until page "has an enabled green generate invoices action in the Actions toolbar" using ai
+click "generate invoices action in the Actions toolbar immediately left of its dropdown arrow" using ai
+wait up to 30 seconds until page contains button "Start"
+click button "Start"
+go back
+check that url is equal to stored value "orderUrl" and stop test if fails
+type alt+6
+check that page contains "Sales Invoice Candidates" and stop test if fails
+// The references panel is a snapshot. Reopen it while the asynchronous invoice
+// becomes available; seeing a candidate alone is not proof of an invoice.
+// The rendered related-document caption differs from the main menu caption.
+// Include its count to identify this order's single generated invoice.
+if page does not contain "Invoice (Customer) (#1)" then
+  type escape
+  reload
+  type alt+6
+end
+if page does not contain "Invoice (Customer) (#1)" then
+  type escape
+  reload
+  type alt+6
+end
+if page does not contain "Invoice (Customer) (#1)" then
+  type escape
+  reload
+  type alt+6
+end
+if page does not contain "Invoice (Customer) (#1)" then
+  type escape
+  reload
+  type alt+6
+end
+if page does not contain "Invoice (Customer) (#1)" then
+  type escape
+  reload
+  type alt+6
+end
+check that page contains "Invoice (Customer) (#1)" and stop test if fails
+click "Invoice (Customer) (#1)"
+check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+scroll right on first table until page contains "Status" using OCR
+check that first table at column exactly "Status" the value count is equal to "1"
+check that first table at first row and column exactly "Status" is equal to "Completed" and stop test if fails
+double click "Completed"
+grab url and save it as "invoiceUrl"
+extract value by regex "(?<=/window/167/)[0-9]+" from stored value "invoiceUrl" and save it as "invoiceId"
+check that first table at column "Product" the value count is equal to "1"
+check that first table at first row and column "Product" contains stored value "productCode" and stop test if fails
+scroll right on first table until page contains "UOM"
+check that first table at first row and column exactly "Quantity" is equal as a number to "10" and stop test if fails
+reload
+check that url is equal to stored value "invoiceUrl" and stop test if fails
+check that page contains "Completed" and stop test if fails

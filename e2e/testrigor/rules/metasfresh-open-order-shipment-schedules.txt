@@ -1,0 +1,4 @@
+type alt+6
+click "Shipment Disposition"
+check that url matches regex from the string with parameters ".*[?&]refDocumentId=${orderId}(&.*)?$" and stop test if fails
+check that url contains "refType=143" and stop test if fails

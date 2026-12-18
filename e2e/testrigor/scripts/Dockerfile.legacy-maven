@@ -1,0 +1,6 @@
+ARG COMMON_IMAGE
+FROM ${COMMON_IMAGE}
+
+# Context: repository/ from the pinned metasfresh-maven-repo checkout.
+COPY . /legacy-maven
+RUN set -eu; for pom in /legacy-maven/*.pom; do jar="${pom%.pom}.jar"; test -f "$jar"; mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-install-plugin:3.1.1:install-file -Dfile="$jar" -DpomFile="$pom"; done
